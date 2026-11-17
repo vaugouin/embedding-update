@@ -10,7 +10,7 @@ Canonical agent guide for this repo (`CLAUDE.md` and any other tool-specific fil
 
 ## Related repositories (project ecosystem)
 
-Semantic-index stage of **Agent BBB** (`github.com/vaugouin/<repo>`, cloned under `%USERPROFILE%/Code/<repo>`): keeps the ChromaDB collections (served by `chromadb`) in sync with the `T_WC_T2S_*` read-model built by the preprocessing repos; `fastapi-text2sql` reads them for entity resolution and cache lookup, `embedding-query` exercises them. Roster: `%USERPROFILE%/Nestor/projets/t2s-backlog/topics/related-repositories.txt`; stage map: `tmdb-front/AGENTS.md` § Related repositories.
+Semantic-index stage of **Cinephile App** (`github.com/vaugouin/<repo>`, cloned under `%USERPROFILE%/Code/<repo>`): keeps the ChromaDB collections (served by `chromadb`) in sync with the `T_WC_T2S_*` read-model built by the preprocessing repos; `fastapi-text2sql` reads them for entity resolution and cache lookup, `embedding-query` exercises them. Roster: `%USERPROFILE%/Nestor/projets/t2s-backlog/topics/related-repositories.txt`; stage map: `tmdb-front/AGENTS.md` § Related repositories.
 
 ---
 
