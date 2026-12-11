@@ -34,7 +34,7 @@ The script is designed to be run periodically (e.g. by a scheduler or cron-like 
 
 ## Requirements
 
-- Python 3.10 (the Docker image is built on `python:3.10.5-slim-bullseye`)
+- Python 3.10 (the Docker image is built on `python:3.10-slim-bookworm`, Debian 12, whose SQLite 3.40.1 satisfies ChromaDB)
 - Access to:
   - An OpenAI API key
   - A running ChromaDB HTTP server (default: `localhost:8100`)
