@@ -230,6 +230,21 @@ t2slocations = f_getorcreatet2slocationscollection()
 # a name compared in the wrong language).
 t2ssourceworks = f_getorcreatet2slocationscollection("t2ssourceworks", "217")
 
+# t2scharacters : the characters of movies and series (the Joker, Sherlock Holmes, Napoleon as
+# a character), read from the T_WC_T2S_CHARACTER read-model built by tmdb-movie-preprocess
+# process 82 (TMDB-MOVIE-PREPROCESS-079). Same rules as t2slocations: created HERE only, with
+# the same explicit configuration; fastapi-text2sql and embedding-query read it with
+# get_collection. Only the characters flagged IS_RESOLVABLE = 1 are embedded: a character
+# whose only names are borne by hundreds of unrelated credits ("Philippe", "Anna") must not be
+# found by a vector search, the question then keeps the credit-string path of the API.
+t2scharacters = f_getorcreatet2slocationscollection("t2scharacters", "218")
+
+# The word written in a character's document, per language, from IS_REAL_PERSON.
+ARR_T2SCHARACTER_KIND_LABEL = {
+    "en": {0: "fictional character", 1: "real person portrayed as a character"},
+    "fr": {0: "personnage de fiction", 1: "personne réelle incarnée à l'écran"},
+}
+
 # The words written in a source work's document, per language: the type, then the form when
 # there is one. The values are those process 73 writes (SOURCE_WORK_TYPE_CONES); an unknown
 # value is written as is.
@@ -913,16 +928,45 @@ try:
                     strdocument = strdocument[:max_chars] + "..."
                 return strdocument
 
+            def f_composet2scharacterdocument(strname, strtype, stroverview, lang_code, row):
+                """Compose the document of one character in one language.
+
+                ``<name>: <kind word>, <Wikidata description>``, the description optional, the colon
+                being the ``document_name_separator`` of fastapi-text2sql so that only the name
+                enters the lexical ratio. The kind and the description stay in the vector: they
+                separate "Joker: fictional character, supervillain of DC Comics" from "Joker:
+                fictional character, protagonist of Persona 5". The French document carries the
+                French description when Wikidata has one, the English one otherwise.
+                """
+                arrparts = []
+                intreal = 1 if (row.get("IS_REAL_PERSON") or 0) == 1 else 0
+                arrparts.append(ARR_T2SCHARACTER_KIND_LABEL.get(lang_code, ARR_T2SCHARACTER_KIND_LABEL["en"])[intreal])
+                strdescription = stroverview
+                if lang_code == "fr":
+                    strdescriptionfr = (row.get("OVERVIEW_FR") or "").strip().replace("\n", " ")
+                    if strdescriptionfr != "":
+                        strdescription = strdescriptionfr
+                if strdescription != "":
+                    arrparts.append(strdescription)
+                strdocument = strname + ": " + ", ".join(arrparts)
+                if len(strdocument) > max_chars:
+                    strdocument = strdocument[:max_chars] + "..."
+                return strdocument
+
             def f_process_t2slocation_embeddings(*, strentityname, strentitycollection, strtablename, stroldid, chromacollection,
                                                  strkeycol="ID_LOCATION", strnamecol="LOCATION_NAME",
                                                  strnamefrcol="LOCATION_NAME_FR", strtypecol="LOCATION_TYPE",
-                                                 strtypemetakey="location_type", strextracols="", fcompose=None):
+                                                 strtypemetakey="location_type", strextracols="", fcompose=None, fskiprow=None):
                 """Sync the ``t2slocations`` collection with the ``T_WC_T2S_LOCATION`` read-model (EMBEDDING-UPDATE-005).
 
                 Generalised on 2026-10-10 for ``t2ssourceworks`` (process 217, EMBEDDING-UPDATE-011):
                 the key, name, French name and type columns, the metadata key of the type, extra
                 SELECT columns and the document composer are parameters, their defaults being the
                 location ones, so process 216 runs exactly as before.
+
+                ``fskiprow`` (process 218, ``t2scharacters``): a test on the row that says the entity
+                must have no document although its row is alive. Its documents are removed like
+                those of a deleted row. Default: no row is left out.
 
                 Same two watermarks and same closing server variables as the generic functions.
                 Four differences, each decided on 2026-09-13 and explained next to the code: the
@@ -989,6 +1033,7 @@ try:
                         arrname = {}
                         arrname["en"] = (row.get(strnamecol) or "").strip()
                         arrname["fr"] = (row.get(strnamefrcol) or "").strip()
+                        blnskiprow = bool(fskiprow(row)) if fskiprow is not None else False
                         for lang_code in ("en", "fr"):
                             strdocid = strentityname + "id_" + str(lnglocationid) + "_" + lang_code
                             strname = arrname[lang_code]
@@ -996,7 +1041,7 @@ try:
                             # regle des autres collections, portee sur le nom et non sur le
                             # document entier, puisque le mot de type differe toujours entre les
                             # deux langues. Un document qui n'a plus lieu d'etre est retire.
-                            if intdeleted == 1 or strname == "" or (lang_code == "fr" and strname == arrname["en"]):
+                            if intdeleted == 1 or blnskiprow or strname == "" or (lang_code == "fr" and strname == arrname["en"]):
                                 arrremovecandidates.append(strdocid)
                                 continue
                             strdocument = fcompose(strname, strtype, stroverview, lang_code, row)
@@ -1119,7 +1164,7 @@ try:
                 cp.f_setservervariable(strservervariablenamestartdatetime, strprocessstartlocal, f"Date and time of the last start of the {strentityname} embedding update process", 0)
 
             #arrprocessscope = {201: 'topic', 202: 'movie', 203: 'serie', 204: 'person', 205: 'company', 206: 'network', 207: 'character', 208: 'group', 209: 'location', 210: 'award'}
-            arrprocessscope = {201: 'topic', 202: 'movie', 203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+            arrprocessscope = {201: 'topic', 202: 'movie', 203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             strservervariablenametopicid = strservervariableprefix + "topic" + "id"
             strservervariablenamemovieid = strservervariableprefix + "movie" + "id"
             strservervariablenameserieid = strservervariableprefix + "serie" + "id"
@@ -1154,42 +1199,46 @@ try:
             strt2slocationidold = cp.f_getservervariable(strservervariablenamet2slocationid,0)
             strservervariablenamet2ssourceworkid = strservervariableprefix + "t2ssourcework" + "id"
             strt2ssourceworkidold = cp.f_getservervariable(strservervariablenamet2ssourceworkid,0)
+            strservervariablenamet2scharacterid = strservervariableprefix + "t2scharacter" + "id"
+            strt2scharacteridold = cp.f_getservervariable(strservervariablenamet2scharacterid,0)
 
             strcurrentcontent = cp.f_getservervariable(strservervariablenamecurrentcontent,0)
             
             if strcurrentcontent == "movie":
-                arrprocessscope = {202: 'movie', 203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {202: 'movie', 203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "serie":
-                arrprocessscope = {203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {203: 'serie', 208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "person":
                 # Process 204 is retired: an old resume point inside it resumed at 205, and since
                 # 205 and 206 are retired too (2026-11-07) it resumes at 208.
-                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent in ("company", "network"):
                 # Processes 205 (companies) and 206 (networks) are retired since 2026-11-07
                 # (FASTAPI-TEXT2SQL-360): an old resume point inside them resumes at 208.
-                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "group":
-                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {208: 'group', 210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "location":
                 # Process 209 is retired (EMBEDDING-UPDATE-010): an old resume point inside it resumes at 210.
-                arrprocessscope = {210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "award":
-                arrprocessscope = {210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {210: 'award', 211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "list":
-                arrprocessscope = {211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {211: 'list', 212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "collection":
-                arrprocessscope = {212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {212: 'collection', 213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "movement":
-                arrprocessscope = {213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {213: 'movement', 214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "death":
-                arrprocessscope = {214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {214: 'death', 215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "nomination":
-                arrprocessscope = {215: 'nomination', 216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {215: 'nomination', 216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "t2slocation":
-                arrprocessscope = {216: 't2slocation', 217: 't2ssourcework'}
+                arrprocessscope = {216: 't2slocation', 217: 't2ssourcework', 218: 't2scharacter'}
             elif strcurrentcontent == "t2ssourcework":
-                arrprocessscope = {217: 't2ssourcework'}
+                arrprocessscope = {217: 't2ssourcework', 218: 't2scharacter'}
+            elif strcurrentcontent == "t2scharacter":
+                arrprocessscope = {218: 't2scharacter'}
             """
             elif strcurrentcontent == "character":
                 arrprocessscope = {207: 'character', 208: 'group', 209: 'location'}
@@ -1502,7 +1551,44 @@ try:
                             fcompose=f_composet2ssourceworkdocument,
                         )
 
-                if intindex == 217:
+                elif intindex == 218:
+                    # Create embeddings for the characters read-model (EMBEDDING-UPDATE-004):
+                    # the characters tmdb-movie-preprocess process 82 builds from Wikidata. Same
+                    # function as 216 and 217, other columns, and one more rule: a character
+                    # whose names do not resolve (IS_RESOLVABLE = 0) has no document.
+                    strentityname = "t2scharacter"
+                    strentitycollection = "t2scharacters"
+                    strtablename = "T_WC_T2S_CHARACTER"
+                    # The table exists since 2025 in an older shape; the columns read here come
+                    # from a migration of tmdb-movie-preprocess run by hand
+                    # (migration-079-t2s-character.sql). Before it, the SELECT would fail every
+                    # night and the resume marker would then restart each run at this process,
+                    # starving the other collections: the process is skipped instead.
+                    cursor.execute("SELECT COUNT(*) AS C FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                                   "AND TABLE_NAME = 'T_WC_T2S_CHARACTER' AND COLUMN_NAME IN ('CHARACTER_NAME', 'CHARACTER_NAME_FR', 'IS_RESOLVABLE', 'OVERVIEW_FR')")
+                    intcharactercolumns = int((cursor.fetchone() or {}).get("C") or 0)
+                    if t2scharacters is None:
+                        print("t2scharacters collection unavailable at startup, process 218 skipped this run.")
+                    elif intcharactercolumns < 4:
+                        print("T_WC_T2S_CHARACTER has not the columns of the character entity yet (migration-079 of tmdb-movie-preprocess not applied), process 218 skipped this run.")
+                    else:
+                        f_process_t2slocation_embeddings(
+                            strentityname=strentityname,
+                            strentitycollection=strentitycollection,
+                            strtablename=strtablename,
+                            stroldid=strt2scharacteridold,
+                            chromacollection=t2scharacters,
+                            strkeycol="ID_CHARACTER",
+                            strnamecol="CHARACTER_NAME",
+                            strnamefrcol="CHARACTER_NAME_FR",
+                            strtypecol="CHARACTER_SOURCE",
+                            strtypemetakey="character_source",
+                            strextracols="IS_REAL_PERSON, IS_RESOLVABLE, OVERVIEW_FR",
+                            fcompose=f_composet2scharacterdocument,
+                            fskiprow=lambda row: int(row.get("IS_RESOLVABLE") or 0) != 1,
+                        )
+
+                if intindex == 218:
                     # Last process is finished
                     cp.f_setservervariable(strservervariablenamecurrentcontent,"","Current content processed in the embedding update process",0)
             # Calculate total runtime and convert to readable format

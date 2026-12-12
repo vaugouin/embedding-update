@@ -24,7 +24,9 @@ This repository contains a Python script, `embedding-update.py`, used to maintai
   - `deaths` (bilingual EN/FR; overview appended to text)
   - `movements`
   - `t2slocations` (bilingual EN/FR; the locations read-model `T_WC_T2S_LOCATION`, keyed on `ID_LOCATION`; created here with an explicit HNSW configuration, see Process 216)
-  - `t2ssourceworks` (bilingual EN/FR; the source-works read-model `T_WC_T2S_SOURCE_WORK`, keyed on `ID_SOURCE_WORK`; created like `t2slocations`, process 217)- **Iterates over entities** in the database and for each entity type:
+  - `t2ssourceworks` (bilingual EN/FR; the source-works read-model `T_WC_T2S_SOURCE_WORK`, keyed on `ID_SOURCE_WORK`; created like `t2slocations`, process 217)
+  - `t2scharacters` (bilingual EN/FR; the characters read-model `T_WC_T2S_CHARACTER`, keyed on `ID_CHARACTER`; only the characters flagged `IS_RESOLVABLE = 1`; created like `t2slocations`, process 218)
+- **Iterates over entities** in the database and for each entity type:
   - Builds a stable document ID like `topicid_<ID>_<LANG>` or `movieid_<ID>_<LANG>`.
   - Creates or updates the corresponding document in ChromaDB.
   - Deletes documents whose source rows have been deleted or no longer meet criteria.
@@ -106,7 +108,7 @@ At a high level, the script:
    - Currently processed entity kind (`strembeddingupdatecurrentcontent`)
    - Execution metadata and reports
 
-3. **Processes each entity type** (topics, movies, series, groups, awards, lists, collections, movements, deaths, nominations, t2slocations, t2ssourceworks):
+3. **Processes each entity type** (topics, movies, series, groups, awards, lists, collections, movements, deaths, nominations, t2slocations, t2ssourceworks, t2scharacters):
    - Queries the corresponding table(s) via SQL.
    - Builds the document text (e.g. topic name + overview, or movie/series titles in different languages), truncated to stay inside OpenAI embedding limits (~32 000 characters).
    - Uses consistent ID patterns to identify documents in ChromaDB.
@@ -188,6 +190,7 @@ Each collection uses a consistent document ID pattern:
 - Nominations: `nominationid_<ID_NOMINATION>_<LANG>` (bilingual EN/FR; overview appended to text)
 - T2S locations: `t2slocationid_<ID_LOCATION>_<LANG>` (bilingual EN/FR; document `<name>: <type word>, <Wikidata description>`; Wikidata id in metadata, see Process 216)
 - T2S source works: `t2ssourceworkid_<ID_SOURCE_WORK>_<LANG>` (bilingual EN/FR; process 217)
+- T2S characters: `t2scharacterid_<ID_CHARACTER>_<LANG>` (bilingual EN/FR; document `<name>: <kind word>, <Wikidata description>`; process 218)
 
 This convention allows the script to:
 
@@ -220,6 +223,7 @@ Current process IDs include:
 | 215 | nominations | Bilingual EN/FR; overview appended to text; Wikidata ID stored in metadata |
 | 216 | t2slocations | Bilingual EN/FR; read-model `T_WC_T2S_LOCATION`; keyed on `ID_LOCATION`; Wikidata id in metadata; type word and Wikidata description appended; metadata reconciled without re-embedding; set-difference orphan sweep (EMBEDDING-UPDATE-005) |
 | 217 | t2ssourceworks | Bilingual EN/FR; read-model `T_WC_T2S_SOURCE_WORK` (the works movies and series are based on, Wikidata P144, tmdb-movie-preprocess process 73); keyed on `ID_SOURCE_WORK`; document `<name>: <form or type word>, <year>, <Wikidata description>`; same function as 216 with other columns; read by fastapi-text2sql to resolve `Source_work_name` (EMBEDDING-UPDATE-011) |
+| 218 | t2scharacters | Bilingual EN/FR; read-model `T_WC_T2S_CHARACTER` (the characters of movies and series, tmdb-movie-preprocess process 82); keyed on `ID_CHARACTER`; document `<name>: <fictional character or real person portrayed>, <Wikidata description>`, the French one with the French description when there is one; same function as 216 with other columns; **only the rows with `IS_RESOLVABLE = 1` have a document** (a character whose names are borne by hundreds of unrelated credits must not be found by a vector search); skipped until `migration-079-t2s-character.sql` of tmdb-movie-preprocess is applied; read by fastapi-text2sql to resolve `Character_name` (EMBEDDING-UPDATE-004) |
 
 ### Process 216: `t2slocations`
 
@@ -264,7 +268,7 @@ Because the read-model is rebuilt nightly with a fresh `TIM_UPDATED`, the first 
 the whole table (about 12 000 rows), compares every document and re-embeds nothing that did not
 change; the later passes of the day read nothing.
 
-**First run, on the VPS.** Setting the resume marker to `t2slocation` runs only processes 216 and 217 (217, `t2ssourceworks`, has been the last of the scope since 2026-10-10; it shares the same function, and the run clears the marker when 217 ends):
+**First run, on the VPS.** Setting the resume marker to `t2slocation` runs only processes 216, 217 and 218 (218, `t2scharacters`, has been the last of the scope since 2026-12-12; the three share the same function, and the run clears the marker when 218 ends). Setting it to `t2scharacter` runs 218 alone, for the first build of the characters:
 
 ```sql
 UPDATE T_WC_SERVER_VARIABLE SET VAR_VALUE = 't2slocation'

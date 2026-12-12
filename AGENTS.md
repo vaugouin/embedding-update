@@ -61,7 +61,7 @@ User-facing description: README § Process 216. Constraints:
 - **Keyed on `ID_LOCATION`, which needs the process 72 fix of `tmdb-movie-preprocess` (2026-09-13)** that keeps ids stable across the nightly rebuild. Never build it against a preprocess predating the fix: every night would re-key and re-embed everything.
 - **French document skipped on the label** (`LOCATION_NAME_FR == LOCATION_NAME`), not on the document, because the type word is translated. `deduplicate-embeddings.py` therefore finds nothing on this collection.
 - **No silent full-scan fallback** (unlike retired process 209): errors surface.
-- **217 (`t2ssourceworks`, EMBEDDING-UPDATE-011) is the last process since 2026-10-10**: the end-of-run marker is `if intindex == 217`; 216 and 217 share `f_process_t2slocation_embeddings` (column names are parameters). A process added after it must move that marker, or `currentcontent` is cleared one process early and a crash in the new process would not resume. Setting `strembeddingupdatecurrentcontent` to `t2slocation` starts a run at 216 (followed by 217), without editing code.
+- **218 (`t2scharacters`, EMBEDDING-UPDATE-004) is the last process since 2026-12-12** (217, `t2ssourceworks`, was from 2026-10-10): the end-of-run marker is `if intindex == 218`; 216, 217 and 218 share `f_process_t2slocation_embeddings` (column names are parameters). 218 passes `fskiprow`: a character with `IS_RESOLVABLE = 0` has no document, and the process is skipped while `T_WC_T2S_CHARACTER` lacks the columns of `migration-079-t2s-character.sql` (a SELECT failing every night would make the resume marker restart each run at 218 and starve the other collections). A process added after it must move that marker, or `currentcontent` is cleared one process early and a crash in the new process would not resume. Setting `strembeddingupdatecurrentcontent` to `t2slocation` starts a run at 216 (followed by 217 and 218), `t2scharacter` at 218 alone, without editing code.
 - **No counters in the metadata** (EMBEDDING-UPDATE-013, 2026-10-19): `MOVIE_COUNT`/`SERIE_COUNT`/`EPISODE_COUNT` stay out, since no resolver reads metadata and they change nightly. Revisit with FASTAPI-TEXT2SQL-258.
 - **Coverage check:** `check-t2slocations-coverage.py` (read-only; run on the VPS in the job image, command in its docstring; ChromaDB is not reachable from SQL or the PC).
 - **`chromadb` pinned to 1.x** (`requirements.txt`) because `configuration=` belongs to the 1.x client; the code falls back to legacy `hnsw:*` keys.
@@ -73,7 +73,7 @@ User-facing description: README § Process 216. Constraints:
 ---
 
 **Last Updated**: 2026-12-12
-**Current Version**: 1.0.20 
+**Current Version**: 1.0.21 
 
 ## Backlog (Nestor second-brain)
 
