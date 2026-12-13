@@ -170,6 +170,24 @@ docker run -it --rm --network host   --env-file /home/debian/docker/embedding-up
 docker run -it --rm --network host   --env-file /home/debian/docker/embedding-update/.env   --name embedding-update-backfill   embedding-update-python-app python backfill-movie-year.py
 ```
 
+## Gemini mirror (`embedding-mirror-gemini.py`)
+
+Since 2026-12-13, `movies`, `series` and `topics` also exist as `movies_gemini768`, `series_gemini768` and `topics_gemini768`: the same ids, documents and metadata, embedded by Google's `gemini-embedding-2` at 768 dimensions, so the API can resolve names without OpenAI. On the bench of 2026-12-13 (repo `embedding-query`, `bench/embedding-model-bench-20261213.md`) Gemini at 768 dimensions found the right title in the top 10 as often as OpenAI at 3 072.
+
+- **Source of truth: the OpenAI collections.** Each run reads every id, document and metadata of a source collection, compares them with its copy, embeds only what is new or changed, copies changed metadata and deletes what the source no longer has. No watermark and no database access; the first run is the full backfill (about 618,000 titles, a few hours, under 2 USD), and an interrupted run resumes on the next one.
+- **Chained by `embedding-update.sh`:** when `.env` holds a `GOOGLE_API_KEY`, the launcher queues a container `embedding-mirror-gemini` that starts once `embedding-update` has exited. Run log: `shared_data/logs/embedding-mirror-gemini/latest.log`.
+- **Created here only, with no embedding function** and an explicit l2 HNSW configuration. Vectors are always given: a reader embeds its query itself, prefixed `task: search result | query: `, and queries with `query_embeddings` (documents were embedded as `title: none | text: <document>`; Gemini Embedding 2 ignores `task_type`). The collection metadata records the model, the dimension and both prefixes, and the script refuses a copy whose metadata names another model or dimension.
+- **Limit:** the copy follows the OpenAI collections, so it stops growing if OpenAI stops answering. Writing it straight from the database is the next step of PROVIDER-INDEP-004.
+
+By hand, in the job image:
+
+```bash
+cd /home/debian/docker/embedding-update
+docker build -t embedding-update-python-app .
+docker run -it --rm --network host --env-file /home/debian/docker/embedding-update/.env --name embedding-mirror-gemini embedding-update-python-app python embedding-mirror-gemini.py --dry-run
+docker run -it --rm --network host --env-file /home/debian/docker/embedding-update/.env --name embedding-mirror-gemini embedding-update-python-app python embedding-mirror-gemini.py --collections topics
+```
+
 ## Collections and ID conventions
 
 Each collection uses a consistent document ID pattern:

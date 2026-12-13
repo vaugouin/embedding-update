@@ -70,4 +70,21 @@ else
     # docker run -it --rm --network="host" --env-file /home/debian/docker/embedding-update/.env --name embedding-update embedding-update-python-app
     f_runlogged embedding-update --rm --network="host" --env-file /home/debian/docker/embedding-update/.env --name embedding-update embedding-update-python-app
     echo "embedding-update Docker container started."
+
+    # Gemini mirror (PROVIDER-INDEP-004, 2026-12-13): once the job above has finished, copy
+    # movies, series and topics into movies_gemini768, series_gemini768 and topics_gemini768,
+    # embedded by Google's gemini-embedding-2, so the API can resolve names without OpenAI.
+    # The mirror reads the OpenAI collections and embeds only what changed (the first run is
+    # the full backfill, about 618,000 titles, a few hours). It runs only when the .env holds
+    # a GOOGLE_API_KEY, and never twice at once. Same image, CMD overridden, its own run log.
+    if grep -q '^GOOGLE_API_KEY=..*' /home/debian/docker/embedding-update/.env 2>/dev/null \
+       && [ -z "$(docker ps -q -f name=^embedding-mirror-gemini$)" ]; then
+        (
+            trap '' HUP
+            while [ -n "$(docker ps -q -f name=^embedding-update$)" ]; do sleep 60; done
+            f_runlogged embedding-mirror-gemini --rm --network="host" --env-file /home/debian/docker/embedding-update/.env --name embedding-mirror-gemini embedding-update-python-app python embedding-mirror-gemini.py
+        ) > /dev/null 2>&1 < /dev/null &
+        disown 2>/dev/null
+        echo "embedding-mirror-gemini queued: it starts when embedding-update exits."
+    fi
 fi
