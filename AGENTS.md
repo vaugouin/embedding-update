@@ -73,7 +73,7 @@ User-facing description: README § Process 216. Constraints:
 ---
 
 **Last Updated**: 2026-12-14
-**Current Version**: 1.0.29 
+**Current Version**: 1.0.30 
 
 ## Backlog (Nestor second-brain)
 

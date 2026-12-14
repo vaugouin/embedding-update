@@ -1,4 +1,4 @@
-"""Mirror the movies, series and topics collections into a Gemini Embedding 2 copy.
+"""Mirror every ChromaDB collection except t2scharacters into a Gemini Embedding 2 copy.
 
 Why a mirror (PROVIDER-INDEP-004, decided 2026-12-13): the T2S stack keeps its OpenAI
 text-embedding-3-large collections in service and adds, next to them, the same documents
@@ -31,7 +31,7 @@ Below 3 072 dimensions the vectors come back unnormalised: they are scaled to no
 
 Usage, on the VPS, in the job image (see README, section Gemini mirror):
     python embedding-mirror-gemini.py --dry-run          # counts only, no embedding, no write
-    python embedding-mirror-gemini.py                    # movies, series, topics
+    python embedding-mirror-gemini.py                    # every collection in ARRSOURCES
     python embedding-mirror-gemini.py --collections topics --max-embed 5000
 Needs GOOGLE_API_KEY in the environment (the job's --env-file).
 """
@@ -48,7 +48,13 @@ STRMODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-2")
 LNGDIM = int(os.getenv("GEMINI_EMBEDDING_DIM", "768"))
 STRDOCPREFIX = "title: none | text: "
 STRQUERYPREFIX = "task: search result | query: "
-ARRSOURCES = ["movies", "series", "topics"]
+# Every collection in ChromaDB except t2scharacters, which the API never reads and which is
+# being retired (decided 2026-12-14). movies, series and topics first: they are the ones the API
+# reads in their Gemini copy today. anonymizedqueries is written by the API, not by this job:
+# its copy follows it every run like the others. characters is empty (retired, never filled).
+ARRSOURCES = ["movies", "series", "topics",
+              "awards", "nominations", "collections", "lists", "movements", "groups", "deaths",
+              "t2slocations", "t2ssourceworks", "anonymizedqueries", "characters"]
 # Same HNSW settings as t2slocations in embedding-update.py: l2 like every other collection
 # (unit vectors, so l2 and cosine rank alike), ef_search 100 so the exact match is not missed.
 ARRHNSW = {"space": "l2", "ef_construction": 100, "ef_search": 100, "max_neighbors": 16}
@@ -147,7 +153,12 @@ def f_upsert(collection, arrids, arrvecs, arrdocs, arrmetas):
 
 def f_mirror(client, embedder, strsource, intdryrun, lngmaxembed):
     lngstart = time.time()
-    source = client.get_collection(name=strsource)
+    try:
+        source = client.get_collection(name=strsource)
+    except Exception:
+        # A retired collection (characters, say) must not fail the run once it is deleted.
+        print(f"{strsource}: no such source collection, skipped", flush=True)
+        return
     dictsource = f_readall(source, ["documents", "metadatas"])
     if intdryrun:
         try:
