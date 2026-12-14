@@ -1,0 +1,67 @@
+-- check-014-run-trace.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 08:27:56 +0100
+--
++------------------------------------------------+-------------------------------------------------------------------+---------------------+
+| VAR_NAME                                       | VAR_VALUE                                                         | TIM_UPDATED         |
++------------------------------------------------+-------------------------------------------------------------------+---------------------+
+| strembeddingupdatecurrentcontent               |                                                                   | 2026-12-14 07:12:22 |
+| strembeddingupdatetotalruntime                 | 12 minutes, 5 seconds                                             | 2026-12-14 07:12:22 |
+| strembeddingupdatet2scharacterdeletereport     | Deleted 0 t2scharacter docs (enabled)                             | 2026-12-14 07:12:22 |
+| strembeddingupdatet2scharacternotdeletereport  | Not deleted 58840 t2scharacter docs                               | 2026-12-14 07:12:22 |
+| strembeddingupdatet2scharacterid               |                                                                   | 2026-12-14 07:12:22 |
+| strembeddingupdatet2scharacterstartdatetime    | 2026-12-14 07:12:10                                               | 2026-12-14 07:12:22 |
+| strembeddingupdateprocessesexecuted            | 201, 202, 203, 208, 210, 211, 212, 213, 214, 215, 216, 217, 218,  | 2026-12-14 07:12:10 |
+| strembeddingupdatet2ssourceworkid              |                                                                   | 2026-12-14 07:12:10 |
+| strembeddingupdatet2ssourceworkdeletereport    | Deleted 0 t2ssourcework docs (enabled)                            | 2026-12-14 07:12:10 |
+| strembeddingupdatet2ssourceworknotdeletereport | Not deleted 24458 t2ssourcework docs                              | 2026-12-14 07:12:10 |
+| strembeddingupdatet2ssourceworkstartdatetime   | 2026-12-14 07:12:05                                               | 2026-12-14 07:12:10 |
+| strembeddingupdatet2slocationid                |                                                                   | 2026-12-14 07:12:05 |
+| strembeddingupdatet2slocationdeletereport      | Deleted 0 t2slocation docs (enabled)                              | 2026-12-14 07:12:05 |
+| strembeddingupdatet2slocationnotdeletereport   | Not deleted 17253 t2slocation docs                                | 2026-12-14 07:12:05 |
+| strembeddingupdatet2slocationstartdatetime     | 2026-12-14 07:12:00                                               | 2026-12-14 07:12:05 |
+| strembeddingupdatenominationdeletereport       | Deleted 0 nomination docs (enabled)                               | 2026-12-14 07:12:00 |
+| strembeddingupdatenominationnotdeletereport    | Not deleted 4417 nomination docs                                  | 2026-12-14 07:12:00 |
+| strembeddingupdatenominationid                 |                                                                   | 2026-12-14 07:12:00 |
+| strembeddingupdatenominationstartdatetime      | 2026-12-14 07:11:41                                               | 2026-12-14 07:12:00 |
+| strembeddingupdatedeathnotdeletereport         | Not deleted 761 death docs                                        | 2026-12-14 07:11:41 |
+| strembeddingupdatedeathdeletereport            | Deleted 0 death docs (enabled)                                    | 2026-12-14 07:11:41 |
+| strembeddingupdatedeathid                      |                                                                   | 2026-12-14 07:11:41 |
+| strembeddingupdatedeathstartdatetime           | 2026-12-14 07:11:38                                               | 2026-12-14 07:11:41 |
+| strembeddingupdatemovementid                   |                                                                   | 2026-12-14 07:11:38 |
+| strembeddingupdatecollectionid                 |                                                                   | 2026-12-14 07:11:38 |
+| strembeddingupdatecollectiondeletereport       | Deleted 0 collection docs (enabled)                               | 2026-12-14 07:11:38 |
+| strembeddingupdatecollectionnotdeletereport    | Not deleted 8805 collection docs                                  | 2026-12-14 07:11:38 |
+| strembeddingupdatecollectionstartdatetime      | 2026-12-14 07:10:57                                               | 2026-12-14 07:11:38 |
+| strembeddingupdatemovementdeletereport         | Deleted 0 movement docs (enabled)                                 | 2026-12-14 07:11:38 |
+| strembeddingupdatemovementnotdeletereport      | Not deleted 29 movement docs                                      | 2026-12-14 07:11:38 |
+| strembeddingupdatemovementstartdatetime        | 2026-12-14 07:11:38                                               | 2026-12-14 07:11:38 |
+| strembeddingupdateawarddeletereport            | Deleted 0 award docs (enabled)                                    | 2026-12-14 07:10:57 |
+| strembeddingupdateawardnotdeletereport         | Not deleted 25388 award docs                                      | 2026-12-14 07:10:57 |
+| strembeddingupdateawardstartdatetime           | 2026-12-14 07:08:47                                               | 2026-12-14 07:10:57 |
+| strembeddingupdateawardid                      |                                                                   | 2026-12-14 07:10:57 |
+| strembeddingupdatelistid                       |                                                                   | 2026-12-14 07:10:57 |
+| strembeddingupdatelistdeletereport             | Deleted 0 list docs (enabled)                                     | 2026-12-14 07:10:57 |
+| strembeddingupdatelistnotdeletereport          | Not deleted 23 list docs                                          | 2026-12-14 07:10:57 |
+| strembeddingupdateliststartdatetime            | 2026-12-14 07:10:57                                               | 2026-12-14 07:10:57 |
+| strembeddingupdategroupdeletereport            | Deleted 0 group docs (enabled)                                    | 2026-12-14 07:08:47 |
+| strembeddingupdategroupstartdatetime           | 2026-12-14 07:07:44                                               | 2026-12-14 07:08:47 |
+| strembeddingupdategroupid                      |                                                                   | 2026-12-14 07:08:47 |
+| strembeddingupdategroupnotdeletereport         | Not deleted 12601 group docs                                      | 2026-12-14 07:08:47 |
+| strembeddingupdateserieid                      |                                                                   | 2026-12-14 07:07:44 |
+| strembeddingupdateseriedeletereport            | Deleted 1 serie docs (enabled)                                    | 2026-12-14 07:07:44 |
+| strembeddingupdateserienotdeletereport         | Not deleted 87989 serie docs                                      | 2026-12-14 07:07:44 |
+| strembeddingupdateseriestartdatetime           | 2026-12-14 07:06:55                                               | 2026-12-14 07:07:44 |
+| strembeddingupdatemovieid                      |                                                                   | 2026-12-14 07:06:55 |
+| strembeddingupdatemovienotdeletereport         | Not deleted 436588 movie docs                                     | 2026-12-14 07:06:55 |
+| strembeddingupdatemoviedeletereport            | Deleted 6 movie docs (enabled)                                    | 2026-12-14 07:06:55 |
+| strembeddingupdatemoviestartdatetime           | 2026-12-14 07:00:40                                               | 2026-12-14 07:06:55 |
+| strembeddingupdatetopicid                      |                                                                   | 2026-12-14 07:00:40 |
+| strembeddingupdatetopicdeletereport            | Deleted 0 topic docs (enabled)                                    | 2026-12-14 07:00:40 |
+| strembeddingupdatetopicnotdeletereport         | Not deleted 27813 topic docs                                      | 2026-12-14 07:00:40 |
+| strembeddingupdatetopicstartdatetime           | 2026-12-14 07:00:17                                               | 2026-12-14 07:00:40 |
+| strembeddingupdatestartdatetime                | 2026-12-14 07:00:17                                               | 2026-12-14 07:00:17 |
+| strembeddingupdatetotalruntimeprevious         | 7 minutes, 1 second                                               | 2026-12-14 07:00:17 |
+| strembeddingupdateprocessesexecutedprevious    | 201, 202, 203, 208, 210, 211, 212, 213, 214, 215, 216, 217, 218,  | 2026-12-14 07:00:16 |
+| strtmdbmoviepreprocessenddatetime              | 2026-12-14 04:32:23                                               | 2026-12-14 04:32:23 |
+| strtmdbmoviepreprocesspagedetailserror         |                                                                   | 2026-12-14 04:30:58 |
++------------------------------------------------+-------------------------------------------------------------------+---------------------+
