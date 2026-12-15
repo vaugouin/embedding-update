@@ -1,4 +1,4 @@
-"""Mirror every ChromaDB collection except t2scharacters into a Gemini Embedding 2 copy.
+"""Mirror every ChromaDB collection into a Gemini Embedding 2 copy.
 
 Why a mirror (PROVIDER-INDEP-004, decided 2026-12-13): the T2S stack keeps its OpenAI
 text-embedding-3-large collections in service and adds, next to them, the same documents
@@ -48,13 +48,16 @@ STRMODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-2")
 LNGDIM = int(os.getenv("GEMINI_EMBEDDING_DIM", "768"))
 STRDOCPREFIX = "title: none | text: "
 STRQUERYPREFIX = "task: search result | query: "
-# Every collection in ChromaDB except t2scharacters, which the API never reads and which is
-# being retired (decided 2026-12-14). movies, series and topics first: they are the ones the API
-# reads in their Gemini copy today. anonymizedqueries is written by the API, not by this job:
-# its copy follows it every run like the others. characters is empty (retired, never filled).
+# Every collection in ChromaDB. movies, series and topics first: they are the ones the API reads
+# most. anonymizedqueries is written by the API, not by this job: its copy follows it every run
+# like the others. characters is empty (retired, never filled).
+# t2scharacters joins on 2026-12-15 (Philippe's decision): it was left out as "never read by the
+# API", but the API does search it to resolve character names, and since 2026-12-15 a request that
+# chose Gemini embeddings never falls back to the OpenAI collection, so without this copy a
+# Google-key visitor could not resolve any character.
 ARRSOURCES = ["movies", "series", "topics",
               "awards", "nominations", "collections", "lists", "movements", "groups", "deaths",
-              "t2slocations", "t2ssourceworks", "anonymizedqueries", "characters"]
+              "t2slocations", "t2ssourceworks", "t2scharacters", "anonymizedqueries", "characters"]
 # Same HNSW settings as t2slocations in embedding-update.py: l2 like every other collection
 # (unit vectors, so l2 and cosine rank alike), ef_search 100 so the exact match is not missed.
 ARRHNSW = {"space": "l2", "ef_construction": 100, "ef_search": 100, "max_neighbors": 16}
